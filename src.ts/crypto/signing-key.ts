@@ -4,19 +4,15 @@
  *  @_subsection: api/crypto:Signing  [about-signing]
  */
 
-import { secp256k1 } from "@noble/curves/secp256k1";
+import { secp256k1 } from "@tornado/noble-curves/secp256k1";
 
-import {
-    concat, dataLength, getBytes, getBytesCopy, hexlify, toBeHex,
-    assertArgument
-} from "../utils/index.js";
+import { concat, dataLength, getBytes, getBytesCopy, hexlify, toBeHex, assertArgument } from "../utils/index.js";
 
 import { Signature } from "./signature.js";
 
 import type { BytesLike } from "../utils/index.js";
 
 import type { SignatureLike } from "./index.js";
-
 
 /**
  *  A **SigningKey** provides high-level access to the elliptic curve
@@ -36,7 +32,9 @@ export class SigningKey {
     /**
      *  The private key.
      */
-    get privateKey(): string { return this.#privateKey; }
+    get privateKey(): string {
+        return this.#privateKey;
+    }
 
     /**
      *  The uncompressed public key.
@@ -44,7 +42,9 @@ export class SigningKey {
      * This will always begin with the prefix ``0x04`` and be 132
      * characters long (the ``0x`` prefix and 130 hexadecimal nibbles).
      */
-    get publicKey(): string { return SigningKey.computePublicKey(this.#privateKey); }
+    get publicKey(): string {
+        return SigningKey.computePublicKey(this.#privateKey);
+    }
 
     /**
      *  The compressed public key.
@@ -53,7 +53,9 @@ export class SigningKey {
      *  and be 68 characters long (the ``0x`` prefix and 33 hexadecimal
      *  nibbles)
      */
-    get compressedPublicKey(): string { return SigningKey.computePublicKey(this.#privateKey, true); }
+    get compressedPublicKey(): string {
+        return SigningKey.computePublicKey(this.#privateKey, true);
+    }
 
     /**
      *  Return the signature of the signed %%digest%%.
@@ -62,13 +64,13 @@ export class SigningKey {
         assertArgument(dataLength(digest) === 32, "invalid digest length", "digest", digest);
 
         const sig = secp256k1.sign(getBytesCopy(digest), getBytesCopy(this.#privateKey), {
-            lowS: true
+            lowS: true,
         });
 
         return Signature.from({
             r: toBeHex(sig.r, 32),
             s: toBeHex(sig.s, 32),
-            v: (sig.recovery ? 0x1c: 0x1b)
+            v: sig.recovery ? 0x1c : 0x1b,
         });
     }
 
@@ -168,7 +170,7 @@ export class SigningKey {
 
         const sig = Signature.from(signature);
 
-        let secpSig = secp256k1.Signature.fromCompact(getBytesCopy(concat([ sig.r, sig.s ])));
+        let secpSig = secp256k1.Signature.fromCompact(getBytesCopy(concat([sig.r, sig.s])));
         secpSig = secpSig.addRecoveryBit(sig.yParity);
 
         const pubKey = secpSig.recoverPublicKey(getBytesCopy(digest));
@@ -190,7 +192,6 @@ export class SigningKey {
     static addPoints(p0: BytesLike, p1: BytesLike, compressed?: boolean): string {
         const pub0 = secp256k1.ProjectivePoint.fromHex(SigningKey.computePublicKey(p0).substring(2));
         const pub1 = secp256k1.ProjectivePoint.fromHex(SigningKey.computePublicKey(p1).substring(2));
-        return "0x" + pub0.add(pub1).toHex(!!compressed)
+        return "0x" + pub0.add(pub1).toHex(!!compressed);
     }
 }
-
